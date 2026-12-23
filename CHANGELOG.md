@@ -14,6 +14,10 @@ When releasing a new version:
 3. bump `"version"` in `extension/manifest.json` to match the new section;
 4. run the changelog sync check.
 
+## [1.4.0] — 2026-12-23
+
+- Unlimited vouchers for everyone: the 10-voucher limit and the paid unlock are gone.
+
 ## [1.3.2] — 2026-11-25
 
 - Added a Source link to the GitHub repository in the About view, styled like the other About links (accent color, visited state included).
