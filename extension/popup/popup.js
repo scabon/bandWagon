@@ -33,14 +33,6 @@ document.addEventListener('DOMContentLoaded', function() {
   const helpContent = document.getElementById('helpContent');
   const changelogContent = document.getElementById('changelogContent');
   const aboutContent = document.getElementById('aboutContent');
-  const limitLine = document.getElementById('limitLine');
-  const limitLineText = document.getElementById('limitLineText');
-  const limitUnlockLink = document.getElementById('limitUnlockLink');
-  const paywallText = document.getElementById('paywallText');
-  const paywallPayLink = document.getElementById('paywallPayLink');
-  const unlockCodeInput = document.getElementById('unlockCodeInput');
-  const unlockBtn = document.getElementById('unlockBtn');
-  const paywallStatus = document.getElementById('paywallStatus');
   const exportBtn = document.getElementById('exportBtn');
   const importBtn = document.getElementById('importBtn');
   const importFileInput = document.getElementById('importFileInput');
@@ -155,6 +147,8 @@ document.addEventListener('DOMContentLoaded', function() {
           items: [] }
       ],
       changelogEntries: [
+        { version: '1.4.0',
+          items: ['Unlimited vouchers for everyone: the 10-voucher limit and the paid unlock are gone.'] },
                                 { version: '1.3.2',
           items: ['Added a Source link to the GitHub repository in the About view, styled like the other About links (accent color, visited state included).'] },
                                 { version: '1.3.1',
@@ -200,17 +194,6 @@ document.addEventListener('DOMContentLoaded', function() {
       donateTipeee: 'Tip on Tipeee',
       rateExtension: 'Rate this extension',
       expiredBadge: 'expired',
-      paywallTitle: 'Unlock unlimited vouchers',
-      paywallCodeLabel: 'Already paid? Enter your unlock code:',
-      paywallCodePlaceholder: 'WAGON-XXXX-XXXX',
-      paywallUnlockBtn: 'Unlock',
-      paywallWrongCode: 'This code is not valid.',
-      paywallUnlocked: 'Unlocked — unlimited vouchers. Thank you!',
-      limitUnlockLink: 'Unlock unlimited',
-      price: '1 €',
-      paywallText: 'The free version keeps up to {n} vouchers. Unlock once for {price} to add as many as you need — a one-time payment, no subscription.',
-      paywallPayLink: 'Unlock for {price}',
-      limitLine: 'Free: up to {n} vouchers',
       settingsData: 'Data',
       settingsDataHint: 'Export your vouchers to a JSON file, or import a previously exported file',
       exportVouchers: 'Export (JSON)',
@@ -315,6 +298,8 @@ document.addEventListener('DOMContentLoaded', function() {
           items: [] }
       ],
       changelogEntries: [
+        { version: '1.4.0',
+          items: ['Bons illimit\u00e9s pour tout le monde : la limite de 10 bons et le d\u00e9blocage payant disparaissent.'] },
                                 { version: '1.3.2',
           items: ['Ajout d\u2019un lien Source vers le d\u00e9p\u00f4t GitHub dans la vue \u00c0 propos.'] },
                                 { version: '1.3.1',
@@ -360,17 +345,6 @@ document.addEventListener('DOMContentLoaded', function() {
       donateTipeee: 'Pourboire sur Tipeee',
       rateExtension: 'Noter l\u2019extension',
       expiredBadge: 'expir\u00e9',
-      paywallTitle: 'D\u00e9bloquez les bons illimit\u00e9s',
-      paywallCodeLabel: 'D\u00e9j\u00e0 pay\u00e9 ? Saisissez votre code de d\u00e9blocage :',
-      paywallCodePlaceholder: 'WAGON-XXXX-XXXX',
-      paywallUnlockBtn: 'D\u00e9bloquer',
-      paywallWrongCode: 'Ce code n\u2019est pas valide.',
-      paywallUnlocked: 'D\u00e9bloqu\u00e9 \u2014 bons illimit\u00e9s. Merci !',
-      limitUnlockLink: 'D\u00e9bloquer l\u2019illimit\u00e9',
-      price: '1 \u20ac',
-      paywallText: 'La version gratuite conserve jusqu\u2019\u00e0 {n} bons. D\u00e9bloquez une fois pour {price} pour en ajouter autant que vous voulez \u2014 un paiement unique, sans abonnement.',
-      paywallPayLink: 'D\u00e9bloquer pour {price}',
-      limitLine: 'Gratuit : jusqu\u2019\u00e0 {n} bons',
       settingsData: 'Donn\u00e9es',
       settingsDataHint: 'Exportez vos bons dans un fichier JSON, ou importez un fichier pr\u00e9c\u00e9demment export\u00e9',
       exportVouchers: 'Exporter (JSON)',
@@ -474,8 +448,6 @@ document.addEventListener('DOMContentLoaded', function() {
     buildHelpContent();
     buildChangelogContent();
     buildAboutContent();
-    renderPaywallTexts();
-    updateLimitLine();
     // Dynamic labels and any rendered vouchers must follow the language
     submitBtn.textContent = editingId ? t('updateVoucher') : t('addVoucher');
     loadVouchers();
@@ -641,16 +613,8 @@ document.addEventListener('DOMContentLoaded', function() {
         showStatus(t('importErrSchema'), 'error');
         return;
       }
-      Promise.all([browser.storage.local.get('vouchers'), isPro()]).then(function(results) {
-        const existing = results[0].vouchers || [];
-        const pro = results[1];
-        // the freemium gate applies to imports too: an import that would
-        // exceed the free limit opens the paywall and imports nothing
-        if (!pro && existing.length + imported.length > FREE_LIMIT) {
-          renderPaywallTexts();
-          showView('view-paywall');
-          return;
-        }
+      browser.storage.local.get('vouchers').then(function(data) {
+        const existing = data.vouchers || [];
         const fresh = [];
         let dup = 0;
         imported.forEach(function(v) {
@@ -678,7 +642,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // ---------------------------------------------------------------- views
   const VIEWS = ['view-main', 'view-settings', 'view-help', 'view-changelog',
-                 'view-about', 'view-paywall'];
+                 'view-about'];
 
   function showView(id) {
     VIEWS.forEach(function(view) {
@@ -724,45 +688,6 @@ document.addEventListener('DOMContentLoaded', function() {
   document.querySelectorAll('[data-back]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       showView('view-main');
-    });
-  });
-
-  // ------------------------------------------------------- freemium gate
-  // Texts carrying {n}/{price} are set here (not via data-i18n, which
-  // has no params) and re-applied on every language change
-  function renderPaywallTexts() {
-    paywallText.textContent = t('paywallText', { n: FREE_LIMIT, price: t('price') });
-    paywallPayLink.textContent = t('paywallPayLink', { price: t('price') });
-    paywallPayLink.href = PAYMENT_URL;
-  }
-
-  function updateLimitLine() {
-    isPro().then(function(pro) {
-      limitLine.hidden = pro;
-      if (!pro) limitLineText.textContent = t('limitLine', { n: FREE_LIMIT });
-    });
-  }
-
-  limitUnlockLink.addEventListener('click', function(e) {
-    e.preventDefault();
-    renderPaywallTexts();
-    showView('view-paywall');
-  });
-
-  unlockBtn.addEventListener('click', function() {
-    paywallStatus.hidden = true;
-    unlockWithCode(unlockCodeInput.value).then(function(ok) {
-      if (!ok) {
-        paywallStatus.textContent = t('paywallWrongCode');
-        paywallStatus.className = 'status-message error';
-        paywallStatus.hidden = false;
-        return;
-      }
-      unlockCodeInput.value = '';
-      showView('view-main');
-      updateLimitLine();
-      loadVouchers();
-      showStatus(t('paywallUnlocked'), 'success');
     });
   });
 
@@ -1113,9 +1038,7 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
-    Promise.all([browser.storage.local.get('vouchers'), isPro()]).then(function(results) {
-      const data = results[0];
-      const pro = results[1];
+    browser.storage.local.get('vouchers').then(function(data) {
       const vouchers = data.vouchers || [];
 
       if (editingId) {
@@ -1150,14 +1073,6 @@ document.addEventListener('DOMContentLoaded', function() {
         return;      }
 
       // Add new voucher
-
-      // Freemium gate (docs/monetization.md): the free tier stops at
-      // FREE_LIMIT vouchers — editing an existing one is never gated
-      if (!pro && vouchers.length >= FREE_LIMIT) {
-        renderPaywallTexts();
-        showView('view-paywall');
-        return;
-      }
 
       // Check for duplicate (same code on the same site)
       const exists = vouchers.some(v => isDuplicate(v, site, siteName, code));

@@ -77,9 +77,7 @@ Validation per entry: `siteName` required, or deduced from a parseable
 `siteUrl`; `code` uppercased; `amount` a number in (0, 10000];
 `expiryDate` a real YYYY-MM-DD (past dates allowed — the voucher shows as
 expired, like legacy data). Fresh `id`s are generated on import.
-Duplicates (same code + same site) are skipped and reported. The freemium
-gate applies: in the free tier, an import that would exceed FREE_LIMIT
-opens the paywall and imports nothing.
+Duplicates (same code + same site) are skipped and reported.
 
 ## Storage notes
 
